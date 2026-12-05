@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { supabase } from "../supabase";
@@ -21,15 +21,25 @@ function BookingConfirmation() {
     );
 
     const [saving, setSaving] = useState(true);
-    const [saved, setSaved] = useState(false);
     const [error, setError] = useState("");
+
+    // Prevent duplicate booking insertion
+    const bookingSaved = useRef(false);
 
     useEffect(() => {
         async function saveBooking() {
+
             if (!train || !selectedClass || !passenger) {
                 setSaving(false);
                 return;
             }
+
+            // Prevent React Strict Mode from inserting twice
+            if (bookingSaved.current) {
+                return;
+            }
+
+            bookingSaved.current = true;
 
             const { error } = await supabase
                 .from("bookings")
@@ -53,7 +63,6 @@ function BookingConfirmation() {
                 return;
             }
 
-            setSaved(true);
             setSaving(false);
         }
 
@@ -97,6 +106,7 @@ function BookingConfirmation() {
                 <main className="confirmation-page">
                     <div className="confirmation-card">
                         <h1>Processing Booking...</h1>
+
                         <p>
                             Please wait while we save your booking.
                         </p>
@@ -133,7 +143,6 @@ function BookingConfirmation() {
             <main className="confirmation-page">
 
                 <div className="success-section">
-
                     <div className="success-icon">
                         ✓
                     </div>
@@ -143,7 +152,6 @@ function BookingConfirmation() {
                     <p>
                         Your train ticket has been successfully booked.
                     </p>
-
                 </div>
 
                 <div className="ticket">
@@ -220,9 +228,7 @@ function BookingConfirmation() {
 
                         <div>
                             <span>Class</span>
-                            <strong>
-                                {selectedClass.name}
-                            </strong>
+                            <strong>{selectedClass.name}</strong>
                         </div>
 
                         <div>
@@ -284,8 +290,10 @@ function BookingConfirmation() {
                     </div>
 
                     <div className="ticket-note">
+
                         This is a demo train booking system.
                         This ticket is not valid for real railway travel.
+
                     </div>
 
                 </div>
